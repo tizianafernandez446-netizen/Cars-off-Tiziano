@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10090d">
+<title>Race for Love — Una carrera especial</title>
+<style>
+:root{--red:#e3293c;--wine:#6e1025;--gold:#ffd77a;--cream:#fff1e7;--muted:#c8aeb2}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0%,#4b1020 0,#180b12 42%,#09070a 100%);color:var(--cream);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:900px;margin:auto;padding:20px 16px 34px}
+header{text-align:center;padding:12px 0 18px}
+.kicker{letter-spacing:.28em;text-transform:uppercase;color:#f4a7a9;font-size:.68rem;font-weight:800}
+h1{font-family:Georgia,serif;font-size:clamp(2.1rem,8vw,4.5rem);line-height:.95;margin:10px 0;color:#fff4ec;text-shadow:0 4px 25px #e3293c66}
+h1 span{color:#ff5264}
+.subtitle{color:var(--muted);font-size:.95rem}
+.panel{background:linear-gradient(145deg,#28121bdf,#130b11f2);border:1px solid #ffffff20;border-radius:24px;padding:18px;box-shadow:0 18px 55px #0008}
+.screen{display:none}.screen.active{display:block}
+.track-shell{position:relative;overflow:hidden;border-radius:20px;border:1px solid #ffffff25;background:#0b0d13}
+canvas{display:block;width:100%;height:min(66vh,570px);min-height:390px;touch-action:none}
+.hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#10090ddd;border:1px solid #ffffff24;border-radius:999px;padding:8px 12px;font-size:.78rem;font-weight:800;backdrop-filter:blur(8px)}
+.progress{height:7px;background:#ffffff20;border-radius:20px;overflow:hidden;margin:13px 0 5px}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff5264,#ffd77a);transition:width .15s}
+.controls{display:flex;justify-content:center;gap:14px;margin-top:12px}
+.ctrl{width:74px;height:58px;border:1px solid #ffffff30;border-radius:16px;background:#ffffff12;color:white;font-size:1.5rem;font-weight:900;box-shadow:inset 0 1px #ffffff15}
+.ctrl:active{background:#e3293c}
+.primary{border:0;border-radius:999px;background:linear-gradient(135deg,#ff5969,#b81431);color:white;padding:13px 24px;font-weight:900;letter-spacing:.04em;box-shadow:0 8px 24px #e3293c55}
+.secondary{border:1px solid #ffffff30;border-radius:999px;background:#ffffff0c;color:var(--cream);padding:11px 18px;font-weight:750}
+.center{text-align:center}.lead{font-size:1.05rem;line-height:1.65;color:#f7e5df}.small{font-size:.82rem;color:var(--muted);line-height:1.5}
+.badge{display:inline-block;color:#ffd77a;border:1px solid #ffd77a55;border-radius:999px;padding:6px 11px;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.gift{font-size:4rem;filter:drop-shadow(0 0 18px #ff526488);margin:12px 0}
+.puzzle-frame{width:100%;height:min(76vh,760px);border:0;border-radius:16px;background:#fff}
+a{color:#ffc4ca}
+footer{text-align:center;color:#8e747c;font-size:.72rem;margin-top:20px;letter-spacing:.08em}
+@media(max-width:520px){.wrap{padding:12px 10px 25px}.panel{padding:13px}canvas{min-height:390px}.ctrl{width:86px;height:62px}.subtitle{font-size:.85rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Una aventura hecha especialmente para vos</div>
+  <h1>RACE <span>FOR</span> LOVE</h1>
+  <div class="subtitle">Radiator Springs · Noche de carrera · Un premio al final</div>
+</header>
+
+<section id="intro" class="panel screen active center">
+  <div class="badge">PILOTO, ¿ESTÁS LISTO?</div>
+  <div style="font-size:4rem;margin:16px 0 4px">🏎️</div>
+  <p class="lead">Las luces de Radiator Springs ya están encendidas.<br>Tu misión es llegar a la meta esquivando los obstáculos.</p>
+  <p class="small">Movete de izquierda a derecha, juntá las estrellas y completá la carrera para desbloquear una sorpresa.</p>
+  <button class="primary" id="startBtn">ENCENDER MOTORES ↗</button>
+  <p class="small" style="margin-top:14px">Controles: botones ◀ ▶ o las flechas del teclado.</p>
+</section>
+
+<section id="race" class="panel screen">
+  <div class="track-shell">
+    <canvas id="game" width="480" height="720" aria-label="Juego de carreras"></canvas>
+    <div class="hud"><div class="pill">🏁 <span id="distance">0</span>%</div><div class="pill">⭐ <span id="score">0</span></div></div>
+  </div>
+  <div class="progress"><i id="bar"></i></div>
+  <div class="controls">
+    <button class="ctrl" id="left" aria-label="Mover a la izquierda">◀</button>
+    <button class="ctrl" id="right" aria-label="Mover a la derecha">▶</button>
+  </div>
+  <p class="small center">Esquivá los conos y otros autos. ¡Llegá al 100%!</p>
+</section>
+
+<section id="crash" class="panel screen center">
+  <div class="gift">💥</div><h2>¡PIT STOP!</h2>
+  <p class="lead">Una pequeña parada en boxes. ¡Los grandes pilotos no se rinden!</p>
+  <button class="primary" id="retryBtn">VOLVER A CORRER</button>
+</section>
+
+<section id="win" class="panel screen center">
+  <div class="badge">MISIÓN CUMPLIDA</div>
+  <div class="gift">🏆</div>
+  <h2 style="font-family:Georgia,serif;font-size:2rem">¡Llegaste a la meta!</h2>
+  <p class="lead">Ganaste la carrera… pero todavía queda algo por descubrir.</p>
+  <p class="small">Tu premio está esperando detrás de esta caja.</p>
+  <button class="primary" id="giftBtn">ABRIR MI SORPRESA 🎁</button>
+</section>
+
+<section id="puzzle" class="panel screen center">
+  <div class="badge">EL ÚLTIMO DESAFÍO</div>
+  <h2 style="font-family:Georgia,serif">Un recuerdo pieza por pieza</h2>
+  <p class="lead">Armá el rompecabezas para descubrir la sorpresa completa. ❤️</p>
+  <div style="font-size:2rem;margin:8px">🧩</div>
+  <iframe class="puzzle-frame" src="https://mijigsaw.com/c/NhmXsCgJX6L3#pieces=100" title="Rompecabezas sorpresa de 100 piezas" allow="fullscreen"></iframe>
+  <p class="small" style="margin-top:12px">Si el rompecabezas no carga dentro de esta página, <a href="https://mijigsaw.com/c/NhmXsCgJX6L3#pieces=100" target="_blank" rel="noopener">abrilo directamente acá</a>.</p>
+  <p class="lead" style="font-family:Georgia,serif;color:#ffd0d4">«De todas las rutas que existen, mi favorita siempre va a ser la que me lleve a vos. Te amo, mi piloto favorito». ❤️</p>
+</section>
+<footer>HECHO CON CARIÑO · RACE FOR LOVE</footer>
+</div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const screens=['intro','race','crash','win','puzzle'].reduce((o,id)=>(o[id]=document.getElementById(id),o),{});
+function show(id){Object.values(screens).forEach(s=>s.classList.remove('active'));screens[id].classList.add('active')}
+let lane=1, obstacles=[], stars=[], progress=0, score=0, running=false, last=0, spawn=0, starSpawn=0, anim=0;
+const laneX=[145,240,335], playerY=590;
+function reset(){lane=1;obstacles=[];stars=[];progress=0;score=0;spawn=0;starSpawn=0;running=true;last=0;document.getElementById('score').textContent='0';document.getElementById('distance').textContent='0';document.getElementById('bar').style.width='0%';show('race');cancelAnimationFrame(anim);anim=requestAnimationFrame(loop)}
+function rounded(x,y,w,h,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function drawCar(x,y,color,hero=false){
+  ctx.save();ctx.translate(x,y);
+  // wheels
+  rounded(-29,-25,12,38,5,'#08080b');rounded(17,-25,12,38,5,'#08080b');
+  rounded(-29,18,12,38,5,'#08080b');rounded(17,18,12,38,5,'#08080b');
+  // body
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(-26,34);ctx.lineTo(-23,-24);ctx.quadraticCurveTo(-20,-47,0,-49);ctx.quadraticCurveTo(20,-47,23,-24);ctx.lineTo(26,34);ctx.quadraticCurveTo(0,47,-26,34);ctx.fill();
+  rounded(-19,-25,38,24,10,'#172333');
+  ctx.fillStyle='#a9e7ff';ctx.fillRect(-15,-20,30,13);
+  ctx.fillStyle='#fff4c6';ctx.fillRect(-21,27,9,5);ctx.fillRect(12,27,9,5);
+  if(hero){ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.fillText('95',0,17);ctx.fillStyle='#ffe5a2';ctx.fillRect(-17,39,34,3)}
+  ctx.restore();
+}
+function drawCone(x,y){ctx.fillStyle='#ff8b35';ctx.beginPath();ctx.moveTo(x,y-20);ctx.lineTo(x-17,y+17);ctx.lineTo(x+17,y+17);ctx.closePath();ctx.fill();ctx.fillStyle='white';ctx.fillRect(x-11,y+2,22,5)}
+function draw(){
+ const w=480,h=720;ctx.clearRect(0,0,w,h);
+ let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#16101c');g.addColorStop(1,'#080a11');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ // distant town lights
+ for(let i=0;i<18;i++){let x=(i*83)%480,y=70+(i*47)%180;ctx.fillStyle=i%2?'#e23b64':'#40d9d0';ctx.globalAlpha=.35;ctx.fillRect(x,y,5,18+(i%4)*7)}ctx.globalAlpha=1;
+ // road
+ ctx.fillStyle='#30313b';ctx.beginPath();ctx.moveTo(92,0);ctx.lineTo(388,0);ctx.lineTo(455,720);ctx.lineTo(25,720);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#f7d9a0';ctx.lineWidth=5;ctx.setLineDash([28,24]);ctx.lineDashOffset=-(progress*5%52);
+ ctx.beginPath();ctx.moveTo(190,0);ctx.lineTo(170,720);ctx.moveTo(290,0);ctx.lineTo(310,720);ctx.stroke();ctx.setLineDash([]);
+ ctx.strokeStyle='#f7e9d4';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(92,0);ctx.lineTo(25,720);ctx.moveTo(388,0);ctx.lineTo(455,720);ctx.stroke();
+ obstacles.forEach(o=>o.type==='cone'?drawCone(laneX[o.lane],o.y):drawCar(laneX[o.lane],o.y,'#2a9fbd'));
+ stars.forEach(s=>{ctx.fillStyle='#ffd66e';ctx.font='28px serif';ctx.textAlign='center';ctx.fillText('★',laneX[s.lane],s.y)});
+ drawCar(laneX[lane],playerY,'#e21e38',true);
+ // finish glow when close
+ if(progress>90){ctx.fillStyle='#fff0c0';ctx.globalAlpha=.12;ctx.fillRect(0,0,480,720);ctx.globalAlpha=1}
+}
+function loop(t){if(!running)return;let dt=Math.min((t-last)/16.67||1,2);last=t;
+ progress+=.075*dt;spawn+=dt;starSpawn+=dt;
+ if(spawn>Math.max(30,65-progress*.25)){spawn=0;obstacles.push({lane:Math.floor(Math.random()*3),y:-50,type:Math.random()<.55?'cone':'car'})}
+ if(starSpawn>75){starSpawn=0;stars.push({lane:Math.floor(Math.random()*3),y:-20})}
+ obstacles.forEach(o=>o.y+=5.1*dt);stars.forEach(s=>s.y+=4.7*dt);
+ obstacles=obstacles.filter(o=>o.y<780);stars=stars.filter(s=>s.y<780);
+ for(const o of obstacles){if(o.lane===lane&&Math.abs(o.y-playerY)<48){running=false;show('crash');return}}
+ stars=stars.filter(s=>{if(s.lane===lane&&Math.abs(s.y-playerY)<42){score++;document.getElementById('score').textContent=score;return false}return true});
+ let pct=Math.min(100,Math.floor(progress));document.getElementById('distance').textContent=pct;document.getElementById('bar').style.width=pct+'%';
+ draw();if(progress>=100){running=false;show('win');return}anim=requestAnimationFrame(loop)}
+function move(d){if(!running)return;lane=Math.max(0,Math.min(2,lane+d));}
+document.getElementById('startBtn').onclick=reset;document.getElementById('retryBtn').onclick=reset;
+document.getElementById('giftBtn').onclick=()=>show('puzzle');
+document.getElementById('left').addEventListener('pointerdown',()=>move(-1));
+document.getElementById('right').addEventListener('pointerdown',()=>move(1));
+window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-1);if(e.key==='ArrowRight'||e.key==='d')move(1)});
+draw();
+</script>
+</body>
+</html>
